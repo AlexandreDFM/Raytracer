@@ -22,10 +22,15 @@ namespace RayTracer {
             explicit Factory(const std::string &libPath) {
                 _libPath = libPath;
                 RayTracer::Wrapper wrapper;
+                std::cerr << "Looking for libraries in: " << libPath << std::endl;
                 for (const auto &entry: std::filesystem::directory_iterator(libPath)) {
-                    if (entry.path().extension() == ".so" || entry.path().extension() == ".dylib") {
+                    if (entry.path().extension() == ".so" || entry.path().extension() == ".dylib" || entry.path().extension() == ".dll") {
                         std::cerr << "Detected library: " << entry.path() << std::endl;
+#if defined(WIN32) || defined(_WIN32) || defined(__WIN32__) || defined(__CYGWIN__)
+                        wrapper.loadLib(entry.path().string());
+#else
                         wrapper.loadLib(entry.path());
+#endif
                         auto getType = wrapper.getFunction<const char *()>("getType");
                         if (!getType)
                             throw new FactoryUnknownComponent("Invalid library: " + entry.path().string());
@@ -43,10 +48,34 @@ namespace RayTracer {
                             _texturesLibraries[type.substr(8)] = entry.path().string();
                         else if (strncmp(type.c_str(), "thread", 6) == 0)
                             std::cout << "thread" << std::endl;
-                        else
+                        else {
+                            std::cout << "Unknown type: " << type << std::endl;
                             throw new FactoryUnknownComponent("Invalid library: " + entry.path().string());
+                        }
                     }
                 }
+
+                std::cerr << "Registered primitives: ";
+                for (const auto& [k, v] : _primitivesLibraries) std::cerr << "'" << k << "' ";
+                std::cerr << std::endl;
+
+                std::cerr << "Registered materials: ";
+                for (const auto& [k, v] : _materialsLibraries) std::cerr << "'" << k << "' ";
+                std::cerr << std::endl;
+
+                std::cerr << "Registered lights: ";
+                for (const auto& [k, v] : _lightsLibraries) std::cerr << "'" << k << "' ";
+                std::cerr << std::endl;
+
+                std::cerr << "Registered textures: ";
+                for (const auto& [k, v] : _texturesLibraries) std::cerr << "'" << k << "' ";
+                std::cerr << std::endl;
+
+                std::cerr << "Registered displays: ";
+                for (const auto& [k, v] : _displaysLibraries) std::cerr << "'" << k << "' ";
+                std::cerr << std::endl;
+
+                std::cout << "Loading libraries done" << std::endl;
             }
 
             ~Factory() = default;
@@ -63,8 +92,10 @@ namespace RayTracer {
             };
 
             std::shared_ptr<IMaterial> createMaterial(const std::string &type, Color3D c, double fuzz) {
-                if (_materialsLibraries.find(type) == _materialsLibraries.end())
+                if (_materialsLibraries.find(type) == _materialsLibraries.end()) {
+                    std::cerr << "Unknown material: " << type << std::endl;
                     throw new FactoryUnknownComponent("Unknown material: " + type);
+                }
                 this->_materialWrappers.push_back(Wrapper());
                 this->_materialWrappers.back().loadLib(this->_materialsLibraries[type]);
                 auto entryPoint = this->_materialWrappers.back().getFunction<IMaterial *(Color3D, double)>("entryPoint");
@@ -74,8 +105,10 @@ namespace RayTracer {
             };
 
             std::shared_ptr<IMaterial> createTextureMaterial(const std::string &type, std::shared_ptr<ITexture> &texture, double fuzz) {
-                if (_materialsLibraries.find(type) == _materialsLibraries.end())
+                if (_materialsLibraries.find(type) == _materialsLibraries.end()) {
+                    std::cerr << "Unknown material (texture): " << type << std::endl;
                     throw new FactoryUnknownComponent("Unknown material: " + type);
+                }
                 this->_materialWrappers.push_back(Wrapper());
                 this->_materialWrappers.back().loadLib(this->_materialsLibraries[type]);
                 auto textureEntryPoint = this->_materialWrappers.back().getFunction<IMaterial *(std::shared_ptr<ITexture>, double)>("textureEntryPoint");
@@ -96,8 +129,10 @@ namespace RayTracer {
             };
 
             std::shared_ptr<ITexture> createTexture(const std::string &type, std::vector<double> variables) {
-                if (_texturesLibraries.find(type) == _texturesLibraries.end())
+                if (_texturesLibraries.find(type) == _texturesLibraries.end()) {
+                    std::cerr << "Unknown texture: " << type << std::endl;
                     throw new FactoryUnknownComponent("Unknown texture: " + type);
+                }
                 this->_textureWrappers.push_back(Wrapper());
                 this->_textureWrappers.back().loadLib(this->_texturesLibraries[type]);
                 auto entryPoint = this->_textureWrappers.back().getFunction<ITexture *(std::vector<double>)>("entryPoint");

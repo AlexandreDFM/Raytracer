@@ -1,21 +1,41 @@
+# Updated CMakeLists.txt
+
 cmake_minimum_required(VERSION 3.16)
 
 project(raytracer)
 
+# Enable C++20
+set(CMAKE_CXX_STANDARD 20)
+
+# Use vcpkg toolchain for dependencies
+set(CMAKE_TOOLCHAIN_FILE "${CMAKE_SOURCE_DIR}/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE STRING "Vcpkg toolchain file")
+
+# Include directories
 include_directories(
         src
         src/Interface
         src/Abstract
 )
 
+# Find and link SFML
 find_package(SFML 2.5 COMPONENTS window system graphics audio REQUIRED)
-find_library(libconfig libconfig)
+# Find and link other libraries
+find_package(dlfcn-win32 REQUIRED)
+# Find and link libconfig
+find_package(libconfig REQUIRED)
 
-set(CMAKE_CXX_STANDARD 20)
+# Get and display libconfig++ location
+#get_target_property(_loc libconfig++ LOCATION)
+#message(STATUS "libconfig++ location: ${_loc}")
+
+# Configure executable output
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/../")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/../plugins")
 set(CMAKE_SHARED_LIBRARY_PREFIX "raytracer_")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g3")
+
+# Link directories
+link_directories(${CMAKE_SOURCE_DIR}/cmake-build-debug/vcpkg_installed/x64-mingw-dynamic/lib)
 
 #Threads
 add_library("threads" SHARED src/Abstract/AThread.cpp src/Abstract/AThread.hpp src/Interface/IThread.hpp)
@@ -35,6 +55,7 @@ add_library("sphere" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp 
 set_target_properties("sphere" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("sphere" -Ofast)
 
+#Plane
 add_library("plane" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Primitives/Plane.cpp src/Primitives/Plane.hpp)
 set_target_properties("plane" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("plane" -Ofast)
@@ -109,6 +130,28 @@ set_target_properties("noise" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("noise" -Ofast)
 
 
+# List all your plugin libraries here
+set(RAYTRACER_PLUGINS
+        threads
+        sfml
+        sphere
+        rectangle
+        cylinder
+        cone
+        lambertian
+        metal
+        dielectric
+        diffuse_light
+        plane
+        point
+        directional
+        ambient
+        checker
+        noise
+)
+
+add_custom_target(raytracer_plugins ALL DEPENDS ${RAYTRACER_PLUGINS})
+
 add_executable(
         raytracer
         src/Main.cpp
@@ -139,4 +182,10 @@ add_executable(
         src/Core/Core.cpp
         src/Interface/ILight.hpp)
 
-target_link_libraries(raytracer -Ofast sfml-graphics sfml-window sfml-system sfml-audio "dl" config++)
+# Link libraries
+target_link_libraries(raytracer PRIVATE
+        -Ofast
+        sfml-graphics sfml-window sfml-system sfml-audio
+        dlfcn-win32::dl
+        config++
+)

@@ -3,8 +3,9 @@
 *.o
 *.so
 *.dylib
+*.dll
 *.out
 raytracer
 build
-cmake-build-debug
+cmake-build-*
 .DS_Store

@@ -1,0 +1,13 @@
+{
+  "dependencies": [
+    { "name": "dlfcn-win32" },
+    { "name": "sfml", "version>=": "2.5.1" },
+    { "name": "libconfig" }
+  ],
+  "overrides": [
+    {
+      "name": "sfml",
+      "version": "2.5.1"
+    }
+  ]
+}

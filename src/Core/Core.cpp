@@ -15,9 +15,12 @@ namespace RayTracer {
         if (this->_configHelper->isSet("graphical")) {
             this->_haveGraphicalLib = true;
             this->loadDisplayModule();
+            std::cout << "Loading config file..." << std::endl;
         } else {
             this->_haveGraphicalLib = false;
         }
+
+        std::cout << "Loading config file..." << std::endl;
 
         this->createCamera();
         this->createObjects();
@@ -91,6 +94,8 @@ namespace RayTracer {
             auto colorG = this->_configHelper->getLineValueFromArray<double>("primitives.spheres", "color.g", i, 0);
             auto colorB = this->_configHelper->getLineValueFromArray<double>("primitives.spheres", "color.b", i, 0);
             auto fuzz = this->_configHelper->getLineValueFromArray<double>("primitives.spheres", "fuzz", i, 0);
+            std::cerr << "[Core] Creating primitive: 'sphere'" << std::endl;
+            std::cerr << "[Core] Creating material: '" << materialType << "'" << std::endl;
             if (this->_configHelper->isSetFromArray("primitives.spheres", "texture", i)) {
                 auto texturePath = this->_configHelper->getLineValueFromArray<std::string>("primitives.spheres", "texture", i, "");
                 auto value1 = this->_configHelper->getLineValueFromArray<double>("primitives.spheres", "value1", i, 0);
@@ -126,6 +131,8 @@ namespace RayTracer {
             auto colorB = this->_configHelper->getLineValueFromArray<double>("primitives.rectangles", "color.b", i, 0);
             auto fuzz = this->_configHelper->getLineValueFromArray<double>("primitives.rectangles", "fuzz", i, 0);
             auto materialType = this->_configHelper->getLineValueFromArray<std::string>("primitives.rectangles", "material", i, "");
+            std::cerr << "[Core] Creating primitive: 'rectangle'" << std::endl;
+            std::cerr << "[Core] Creating material: '" << materialType << "'" << std::endl;
             auto materialComponent = this->_factory->createMaterial(materialType, Color3D(colorR, colorG, colorB), fuzz);
             this->_world.add(this->_factory->createPrimitive("rectangle", Point3D(x, y, z), std::vector<double>({x0, x1, y0, y1, k}), materialComponent));
         }
@@ -144,6 +151,8 @@ namespace RayTracer {
             auto colorG = this->_configHelper->getLineValueFromArray<double>("primitives.cylinders", "color.g", i, 0);
             auto colorB = this->_configHelper->getLineValueFromArray<double>("primitives.cylinders", "color.b", i, 0);
             auto fuzz = this->_configHelper->getLineValueFromArray<double>("primitives.cylinders", "fuzz", i, 0);
+            std::cerr << "[Core] Creating primitive: 'cylinder'" << std::endl;
+            std::cerr << "[Core] Creating material: '" << materialType << "'" << std::endl;
             auto materialComponent = this->_factory->createMaterial(materialType, Color3D(colorR, colorG, colorB), fuzz);
             this->_world.add(this->_factory->createPrimitive("cylinder", Point3D(x, y, z), std::vector<double>({r, h}), materialComponent));
         }
@@ -162,6 +171,8 @@ namespace RayTracer {
             auto colorG = this->_configHelper->getLineValueFromArray<double>("primitives.cones", "color.g", i, 0);
             auto colorB = this->_configHelper->getLineValueFromArray<double>("primitives.cones", "color.b", i, 0);
             auto fuzz = this->_configHelper->getLineValueFromArray<double>("primitives.cones", "fuzz", i, 0);
+            std::cerr << "[Core] Creating primitive: 'cone'" << std::endl;
+            std::cerr << "[Core] Creating material: '" << materialType << "'" << std::endl;
             auto materialComponent = this->_factory->createMaterial(materialType, Color3D(colorR, colorG, colorB), fuzz);
             this->_world.add(this->_factory->createPrimitive("cone", Point3D(x, y, z), std::vector<double>({r, h}), materialComponent));
         }
@@ -179,6 +190,8 @@ namespace RayTracer {
             auto colorG = this->_configHelper->getLineValueFromArray<double>("primitives.planes", "color.g", i, 0);
             auto colorB = this->_configHelper->getLineValueFromArray<double>("primitives.planes", "color.b", i, 0);
             auto fuzz = this->_configHelper->getLineValueFromArray<double>("primitives.planes", "fuzz", i, 0);
+            std::cerr << "[Core] Creating primitive: 'plane'" << std::endl;
+            std::cerr << "[Core] Creating material: '" << materialType << "'" << std::endl;
             if (this->_configHelper->isSetFromArray("primitives.planes", "texture", i)) {
                 auto texturePath = this->_configHelper->getLineValueFromArray<std::string>("primitives.planes", "texture", i, "");
                 auto value1 = this->_configHelper->getLineValueFromArray<double>("primitives.planes", "value1", i, 0);
@@ -332,25 +345,29 @@ namespace RayTracer {
         const int samples_per_pixel = 100;
         this->_camera->getResolution(width, height);
         auto processor_count = std::thread::hardware_concurrency();
+        std::cout << "Using " << processor_count << " threads.\n";
         if (processor_count == 0) processor_count = 2;
-
-        if (this->_haveGraphicalLib) {
-            this->_threads.push_back(std::thread(&Core::displayLoop, this));
-            processor_count -= 1;
-        }
+        processor_count /= 2;
 
         int work = height / (int) processor_count;
         int rest = height % (int) processor_count;
         int start = 0; int end = work;
 
+        // Only spawn render threads
         for (int index = 0; index < processor_count; index++) {
             if (rest > 0) {
                 end++; rest--;
             }
-            this->_colors.push_back(std::vector<Color3D>());
-            this->_threads.push_back(std::thread(&Core::render, this, index, start, end, width, height, samples_per_pixel, max_depth));
+            this->_colors.emplace_back();
+            this->_threads.emplace_back(&Core::render, this, index, start, end, width, height, samples_per_pixel, max_depth);
             start = end; end += work;
         }
+
+        // If graphical, run displayLoop on main thread
+        if (this->_haveGraphicalLib) {
+            this->displayLoop();
+        }
+
         for (auto &thread : this->_threads) thread.join();
 
         std::ofstream file("image.ppm");

@@ -16,7 +16,9 @@
 
 class FactoryUnknownComponent : public std::exception {
     public:
-        explicit FactoryUnknownComponent(std::string message) : _message(std::move(message)) {};
+        explicit FactoryUnknownComponent(std::string message) : _message(std::move(message)) {
+            std::cerr << "[Factory] Unknown primitive: '" << message << "'" << std::endl;
+        };
 
         [[nodiscard]] const char *what() const noexcept override { return _message.c_str(); };
     private:
