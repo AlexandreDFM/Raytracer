@@ -2,7 +2,12 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(raytracer)
+project(raytracer LANGUAGES CXX CUDA)
+
+enable_language(CUDA)
+
+include_directories("C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8/include")
+link_directories("C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8/lib/x64")
 
 # Enable C++20
 set(CMAKE_CXX_STANDARD 20)
@@ -32,7 +37,7 @@ find_package(libconfig REQUIRED)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/../")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/../plugins")
 set(CMAKE_SHARED_LIBRARY_PREFIX "raytracer_")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g3")
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g3")
 
 # Link directories
 link_directories(${CMAKE_SOURCE_DIR}/cmake-build-debug/vcpkg_installed/x64-mingw-dynamic/lib)
@@ -51,65 +56,65 @@ target_link_libraries("sfml" -Ofast sfml-graphics sfml-window sfml-system sfml-a
 
 # Primitives libraries
 # Sphere
-add_library("sphere" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Primitives/Sphere.cpp src/Primitives/Sphere.hpp)
+add_library("sphere" SHARED src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Primitives/Sphere.cpp src/Primitives/Sphere.hpp)
 set_target_properties("sphere" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("sphere" -Ofast)
 
 #Plane
-add_library("plane" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Primitives/Plane.cpp src/Primitives/Plane.hpp)
+add_library("plane" SHARED src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Primitives/Plane.cpp src/Primitives/Plane.hpp)
 set_target_properties("plane" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("plane" -Ofast)
 
 # Rectangle
-add_library("rectangle" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Math/AxisAlignement.hpp src/Primitives/Rectangle.cpp src/Primitives/Rectangle.hpp)
+add_library("rectangle" SHARED src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Math/AxisAlignement.hpp src/Primitives/Rectangle.cpp src/Primitives/Rectangle.hpp)
 set_target_properties("rectangle" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("rectangle" -Ofast)
 
 # Cylinder
-add_library("cylinder" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Math/AxisAlignement.hpp src/Primitives/Cylinder.cpp src/Primitives/Cylinder.hpp)
+add_library("cylinder" SHARED src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Math/AxisAlignement.hpp src/Primitives/Cylinder.cpp src/Primitives/Cylinder.hpp)
 set_target_properties("cylinder" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("cylinder" -Ofast)
 
 # Cone
-add_library("cone" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Math/AxisAlignement.hpp src/Primitives/Cone.cpp src/Primitives/Cone.hpp)
+add_library("cone" SHARED src/Abstract/APrimitive.cpp src/Abstract/APrimitive.hpp src/Interface/IMaterial.hpp src/Math/AxisAlignement.hpp src/Primitives/Cone.cpp src/Primitives/Cone.hpp)
 set_target_properties("cone" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("cone" -Ofast)
 
 #Materials libraries
 # Lambertian
-add_library("lambertian" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Materials/Lambertian.cpp src/Materials/Lambertian.hpp src/Texture/SolidColorTexture.cpp src/Texture/SolidColorTexture.hpp)
+add_library("lambertian" SHARED src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Materials/Lambertian.cpp src/Materials/Lambertian.hpp src/Texture/SolidColorTexture.cpp src/Texture/SolidColorTexture.hpp)
 set_target_properties("lambertian" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("lambertian" -Ofast)
 
 # Metal
-add_library("metal" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Materials/Metal.cpp src/Materials/Metal.hpp)
+add_library("metal" SHARED src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Materials/Metal.cpp src/Materials/Metal.hpp)
 set_target_properties("metal" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("metal" -Ofast)
 
 # Dielectric
-add_library("dielectric" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Materials/Dielectric.cpp src/Materials/Dielectric.hpp)
+add_library("dielectric" SHARED src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Materials/Dielectric.cpp src/Materials/Dielectric.hpp)
 set_target_properties("dielectric" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("dielectric" -Ofast)
 
 # Diffuse Light
-add_library("diffuse_light" SHARED src/Ray.cpp src/Ray.hpp src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Materials/DiffuseLight.cpp src/Materials/DiffuseLight.hpp)
+add_library("diffuse_light" SHARED src/Abstract/AMaterial.cpp src/Abstract/AMaterial.hpp src/Interface/IPrimitive.hpp src/Interface/IMaterial.hpp src/Materials/DiffuseLight.cpp src/Materials/DiffuseLight.hpp)
 set_target_properties("diffuse_light" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("diffuse_light" -Ofast)
 
 
 # Lights libraries
 # Point
-add_library("point" SHARED src/Abstract/ALight.cpp src/Abstract/ALight.hpp src/Interface/ILight.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Lights/Point.cpp src/Lights/Point.hpp)
+add_library("point" SHARED src/Abstract/ALight.cpp src/Abstract/ALight.hpp src/Interface/ILight.hpp src/Lights/Point.cpp src/Lights/Point.hpp)
 set_target_properties("point" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("point" -Ofast)
 
 # Directional
-add_library("directional" SHARED src/Abstract/ALight.cpp src/Abstract/ALight.hpp src/Interface/ILight.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Lights/Directional.hpp src/Lights/Directional.cpp)
+add_library("directional" SHARED src/Abstract/ALight.cpp src/Abstract/ALight.hpp src/Interface/ILight.hpp src/Lights/Directional.hpp src/Lights/Directional.cpp)
 set_target_properties("directional" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("directional" -Ofast)
 
 # Ambient
-add_library("ambient" SHARED src/Abstract/ALight.cpp src/Abstract/ALight.hpp src/Interface/ILight.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Lights/Ambient.hpp src/Lights/Ambient.cpp)
+add_library("ambient" SHARED src/Abstract/ALight.cpp src/Abstract/ALight.hpp src/Interface/ILight.hpp src/Lights/Ambient.hpp src/Lights/Ambient.cpp)
 set_target_properties("ambient" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("ambient" -Ofast)
 
@@ -120,12 +125,12 @@ target_link_libraries("ambient" -Ofast)
 #set_target_properties("solid_color" PROPERTIES PREFIX "raytracer_")
 
 # Checker
-add_library("checker" SHARED src/Texture/SolidColorTexture.hpp src/Texture/SolidColorTexture.cpp src/Interface/ITexture.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Texture/CheckerTexture.cpp src/Texture/CheckerTexture.hpp)
+add_library("checker" SHARED src/Texture/SolidColorTexture.hpp src/Texture/SolidColorTexture.cpp src/Interface/ITexture.hpp src/Texture/CheckerTexture.cpp src/Texture/CheckerTexture.hpp)
 set_target_properties("checker" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("checker" -Ofast)
 
 # Noise
-add_library("noise" SHARED src/Texture/SolidColorTexture.hpp src/Texture/SolidColorTexture.cpp src/Interface/ITexture.hpp src/Vector3D.hpp src/Vector3D.cpp src/Color.hpp src/Texture/NoiseTexture.cpp src/Texture/NoiseTexture.hpp)
+add_library("noise" SHARED src/Texture/SolidColorTexture.hpp src/Texture/SolidColorTexture.cpp src/Interface/ITexture.hpp src/Texture/NoiseTexture.cpp src/Texture/NoiseTexture.hpp)
 set_target_properties("noise" PROPERTIES PREFIX "raytracer_")
 target_link_libraries("noise" -Ofast)
 
@@ -152,21 +157,19 @@ set(RAYTRACER_PLUGINS
 
 add_custom_target(raytracer_plugins ALL DEPENDS ${RAYTRACER_PLUGINS})
 
+set(CUDA_SOURCES
+        src/CUDA/render_kernel.cu
+)
+
 add_executable(
         raytracer
+        ${CUDA_SOURCES}
         src/Main.cpp
         src/Interface/IPrimitive.hpp
         src/Abstract/APrimitive.cpp
         src/Abstract/APrimitive.hpp
         src/Exception/Usage/Usage.cpp
         src/Exception/Usage/Usage.hpp
-        src/Camera.cpp
-        src/Camera.hpp
-        src/Ray.cpp
-        src/Ray.hpp
-        src/Color.hpp
-        src/Vector3D.cpp
-        src/Vector3D.hpp
         src/Primitives/Sphere.hpp
         src/Wrapper/Wrapper.hpp
         src/Factory/Factory.hpp
@@ -188,4 +191,8 @@ target_link_libraries(raytracer PRIVATE
         sfml-graphics sfml-window sfml-system sfml-audio
         dlfcn-win32::dl
         config++
+)
+
+target_compile_options(raytracer PRIVATE
+        $<$<COMPILE_LANGUAGE:CUDA>:--expt-relaxed-constexpr -use_fast_math>
 )

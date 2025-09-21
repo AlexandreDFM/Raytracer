@@ -20,6 +20,10 @@
     #include "Factory/Factory.hpp"
     #include "Config/LibConfig.hpp"
 
+    // CUDA includes
+    #include <cuda_runtime.h>
+    #include "../CUDA/render_kernel.cuh"
+
 namespace RayTracer {
     class Core {
         public:

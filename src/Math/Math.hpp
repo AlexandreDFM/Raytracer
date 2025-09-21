@@ -19,7 +19,11 @@ class Math {
         constexpr static const double infinity = std::numeric_limits<double>::infinity();
         constexpr static const double pi = 3.1415926535897932385;
         static double degrees_to_radians(double degrees) {
+#if defined(_WIN32) || defined(_WIN64)
+            return degrees * pi / 180.0;
+#else
             return degrees * M_PI / 180.0;
+#endif
         }
         static double random_double() {
             // Returns a random real in [0,1).

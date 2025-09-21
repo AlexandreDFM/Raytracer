@@ -344,46 +344,65 @@ namespace RayTracer {
         const int max_depth = 50;
         const int samples_per_pixel = 100;
         this->_camera->getResolution(width, height);
-        auto processor_count = std::thread::hardware_concurrency();
-        std::cout << "Using " << processor_count << " threads.\n";
-        if (processor_count == 0) processor_count = 2;
-        processor_count /= 2;
 
-        int work = height / (int) processor_count;
-        int rest = height % (int) processor_count;
-        int start = 0; int end = work;
+        std::cout << "Launching GPU ray tracing with CUDA...\n";
 
-        // Only spawn render threads
-        for (int index = 0; index < processor_count; index++) {
-            if (rest > 0) {
-                end++; rest--;
+        // 1. Allocate GPU framebuffer
+        Color3D *d_frameBuffer;
+        cudaMalloc(&d_frameBuffer, width * height * sizeof(Color3D));
+
+        // 2. Copy Camera to GPU
+        Camera *d_camera;
+        cudaMalloc(&d_camera, sizeof(Camera));
+        cudaMemcpy(d_camera, this->_camera.get(), sizeof(Camera), cudaMemcpyHostToDevice);
+
+        // 3. Copy world (IPrimitive/HittableList) to GPU
+        IPrimitive *d_world;
+        cudaMalloc(&d_world, sizeof(HittableList)); // You will need a GPU-safe version!
+        cudaMemcpy(d_world, &_world, sizeof(HittableList), cudaMemcpyHostToDevice);
+
+        // 4. Launch CUDA kernel
+        dim3 threadsPerBlock(16, 16);
+        dim3 numBlocks((width + 15) / 16, (height + 15) / 16);
+        renderKernel<<<numBlocks, threadsPerBlock>>>(
+            d_frameBuffer, width, height, samples_per_pixel, max_depth,
+            d_camera, d_world, this->_background
+        );
+        cudaDeviceSynchronize();
+
+        // 5. Copy back framebuffer
+        std::vector<Color3D> pixels(width * height);
+        cudaMemcpy(pixels.data(), d_frameBuffer, width * height * sizeof(Color3D), cudaMemcpyDeviceToHost);
+
+        // 6. If graphical, display it
+        if (_haveGraphicalLib) {
+            for (int j = 0; j < height; ++j) {
+                for (int i = 0; i < width; ++i) {
+                    Color3D &color = pixels[j * width + i];
+                    _displayModule->addPixel(i, j, color.x(), color.y(), color.z(), samples_per_pixel);
+                }
             }
-            this->_colors.emplace_back();
-            this->_threads.emplace_back(&Core::render, this, index, start, end, width, height, samples_per_pixel, max_depth);
-            start = end; end += work;
+            displayLoop();
         }
 
-        // If graphical, run displayLoop on main thread
-        if (this->_haveGraphicalLib) {
-            this->displayLoop();
-        }
-
-        for (auto &thread : this->_threads) thread.join();
-
+        // 7. Write PPM image
         std::ofstream file("image.ppm");
         if (!file.is_open()) {
             std::cerr << "Error: cannot open file image.ppm\n";
             return false;
         }
         file << "P3\n" << width << ' ' << height << "\n255\n";
-        for (auto &color : this->_colors) {
-            for (auto &pixel : color) {
-                Color::writeColor(file, pixel, samples_per_pixel);
-            }
+        for (auto &pixel : pixels) {
+            Color::writeColor(file, pixel, samples_per_pixel);
         }
         file.close();
+
+        // 8. Cleanup
+        cudaFree(d_frameBuffer);
+        cudaFree(d_camera);
+        cudaFree(d_world);
+
         std::cerr << "\nDone.\n";
-        if (this->_isRestarting) return true;
-        return false;
+        return !_isRestarting;
     }
 }
