@@ -5,6 +5,9 @@
 *.dylib
 *.dll
 *.out
+*.ilk
+*.pdb
+*.exe
 raytracer
 build
 cmake-build-*
