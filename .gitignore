@@ -1,10 +1,22 @@
+# IDE folders
 .vscode
 .idea
+
+# Build files
 *.o
 *.so
 *.dylib
 *.out
+
+# Project files
 raytracer
+
+# Build directories
 build
 cmake-build-debug
+
+# OS files
 .DS_Store
+
+# Generated image
+image.ppm
