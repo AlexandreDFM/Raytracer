@@ -41,10 +41,23 @@ namespace RayTracer {
                             _displaysLibraries[type.substr(8)] = entry.path().string();
                         else if (strncmp(type.c_str(), "texture", 7) == 0)
                             _texturesLibraries[type.substr(8)] = entry.path().string();
-                        else if (strncmp(type.c_str(), "thread", 6) == 0)
+                        else if (strncmp(type.c_str(), "thread", 6) == 0) {
+#ifdef __APPLE__
+                            std::cerr << "[Warning] Thread plugins are not supported on macOS. Skipping '" << entry.path() << "'." << std::endl;
+                            continue;
+#else
                             std::cout << "thread" << std::endl;
-                        else
+#endif
+                        }
+                        else {
+#ifdef __APPLE__
+                            if (type == "thread") {
+                                std::cerr << "[Warning] Thread plugins are not supported on macOS. Skipping '" << entry.path() << "'." << std::endl;
+                                continue;
+                            }
+#endif
                             throw new FactoryUnknownComponent("Invalid library: " + entry.path().string());
+                        }
                     }
                 }
             }
