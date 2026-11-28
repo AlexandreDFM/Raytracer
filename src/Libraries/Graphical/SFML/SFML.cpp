@@ -14,17 +14,16 @@ namespace RayTracer {
      */
     SFML::SFML(int width, int height, int cameraResolutionWidth, int cameraResolutionHeight, int fps, std::string &title)
     {
-        this->_window = new sf::RenderWindow(sf::VideoMode(width, height), title);
+        this->_window = new sf::RenderWindow(sf::VideoMode({(unsigned int)width, (unsigned int)height}), title);
         this->_window->setFramerateLimit(fps);
-        this->_event = sf::Event();
 
-        this->_image.create(cameraResolutionWidth, cameraResolutionHeight, {128, 128, 128});
+        this->_image = sf::Image(sf::Vector2u{(unsigned int)cameraResolutionWidth, (unsigned int)cameraResolutionHeight}, sf::Color(128, 128, 128));
         this->_texture.loadFromImage(this->_image);
-        this->_sprite.setTexture(this->_texture);
+        this->_sprite.emplace(this->_texture);
 
         float x = (float) width / 2 - (float) cameraResolutionWidth / 2;
         float y = (float) height / 2 - (float) cameraResolutionHeight / 2;
-        this->_sprite.setPosition(x, y);
+        this->_sprite->setPosition({x, y});
     }
 
     SFML::~SFML()
@@ -44,16 +43,15 @@ namespace RayTracer {
      */
     void SFML::init(int width, int height, int cameraResolutionWidth, int cameraResolutionHeight, int fps, std::string &title)
     {
-        this->_window = new sf::RenderWindow(sf::VideoMode(width, height), title);
+        this->_window = new sf::RenderWindow(sf::VideoMode({(unsigned int)width, (unsigned int)height}), title);
         this->_window->setFramerateLimit(fps);
-        this->_event = sf::Event();
-        this->_image.create(cameraResolutionWidth, cameraResolutionHeight, {128, 128, 128});
+        this->_image = sf::Image(sf::Vector2u{(unsigned int)cameraResolutionWidth, (unsigned int)cameraResolutionHeight}, sf::Color(128, 128, 128));
         this->_texture.loadFromImage(this->_image);
-        this->_sprite.setTexture(this->_texture);
+        this->_sprite.emplace(this->_texture);
 
         float x = (float) width / 2 - (float) cameraResolutionWidth / 2;
         float y = (float) height / 2 - (float) cameraResolutionHeight / 2;
-        this->_sprite.setPosition(x, y);
+        this->_sprite->setPosition({x, y});
     }
 
     /**
@@ -67,24 +65,24 @@ namespace RayTracer {
      */
     EventType SFML::getEvent()
     {
-        while (this->_window->pollEvent(this->_event)) {
-            if (this->_event.type == sf::Event::Closed) {
+        while (const auto event = this->_window->pollEvent()) {
+            if (event->is<sf::Event::Closed>()) {
                 this->isOpenWindow = false;
                 return EventType::CLOSE;
             }
-            if (this->_event.type == sf::Event::KeyPressed) {
-                switch (this->_event.key.code) {
-                    case sf::Keyboard::Escape:
+            if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
+                switch (keyPressed->code) {
+                    case sf::Keyboard::Key::Escape:
                         this->isOpenWindow = false;
                         return EventType::CLOSE;
-                    case sf::Keyboard::Space:  return EventType::PAUSE;
-                    case sf::Keyboard::R:      return EventType::RESTART;
-                    case sf::Keyboard::L:      return EventType::LIBPREV;
-                    case sf::Keyboard::M:      return EventType::LIBNEXT;
-                    case sf::Keyboard::T:
+                    case sf::Keyboard::Key::Space:  return EventType::PAUSE;
+                    case sf::Keyboard::Key::R:      return EventType::RESTART;
+                    case sf::Keyboard::Key::L:      return EventType::LIBPREV;
+                    case sf::Keyboard::Key::M:      return EventType::LIBNEXT;
+                    case sf::Keyboard::Key::T:
                         this->_image.saveToFile("screenshots/screenshot.png");
                         return EventType::SAVE;
-                    default:                   return EventType::NOTHING;
+                    default:                        return EventType::NOTHING;
                 }
             }
         }
@@ -103,14 +101,14 @@ namespace RayTracer {
         g = 256 * std::clamp(g, 0.0, 0.999);
         b = 256 * std::clamp(b, 0.0, 0.999);
 
-        this->_image.setPixel(x, y, sf::Color((int) r, (int) g, (int) b));
+        this->_image.setPixel(sf::Vector2u{(unsigned int)x, (unsigned int)y}, sf::Color((int) r, (int) g, (int) b));
     }
 
     void SFML::display()
     {
         this->_texture.loadFromImage(this->_image);
-        this->_sprite.setTexture(this->_texture);
-        this->_window->draw(this->_sprite);
+        this->_sprite.emplace(this->_texture);
+        this->_window->draw(*this->_sprite);
     }
 
     /**

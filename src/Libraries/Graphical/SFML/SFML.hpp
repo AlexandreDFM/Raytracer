@@ -9,16 +9,12 @@
     #define SFML_HPP_
 
     #include "ADisplay.hpp"
+    #include <optional>
     #include <SFML/System.hpp>
     #include <SFML/Window.hpp>
     #include <SFML/Graphics.hpp>
 
 namespace RayTracer {
-
-    struct SFMLSprite {
-        sf::Texture texture;
-        sf::Sprite sprite;
-    };
 
     class SFML : public ADisplay {
         public:
@@ -38,9 +34,8 @@ namespace RayTracer {
         private:
             //////////////////////// Attributes ////////////////////////
             sf::Image _image;
-            sf::Sprite _sprite;
-            sf::Event _event{};
             sf::Texture _texture;
+            std::optional<sf::Sprite> _sprite;
             sf::RenderWindow *_window;
     };
 }

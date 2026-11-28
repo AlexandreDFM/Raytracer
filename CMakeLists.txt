@@ -8,7 +8,13 @@ include_directories(
         src/Abstract
 )
 
-find_package(SFML 2.5 COMPONENTS window system graphics audio REQUIRED)
+# Homebrew libconfig++ support for macOS (Apple Silicon & Intel)
+if(APPLE)
+    include_directories(/opt/homebrew/include)
+    link_directories(/opt/homebrew/lib)
+endif()
+
+find_package(SFML 3 COMPONENTS Graphics Window System Audio REQUIRED)
 find_library(libconfig libconfig)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -26,7 +32,7 @@ target_link_libraries("threads" -Ofast)
 # SFML
 add_library("sfml" SHARED src/Abstract/ADisplay.cpp src/Abstract/ADisplay.hpp src/Libraries/Graphical/SFML/SFML.cpp src/Libraries/Graphical/SFML/SFML.hpp)
 set_target_properties("sfml" PROPERTIES PREFIX "raytracer_")
-target_link_libraries("sfml" -Ofast sfml-graphics sfml-window sfml-system sfml-audio)
+target_link_libraries("sfml" -Ofast SFML::Graphics SFML::Window SFML::System SFML::Audio)
 
 
 # Primitives libraries
@@ -139,4 +145,4 @@ add_executable(
         src/Core/Core.cpp
         src/Interface/ILight.hpp)
 
-target_link_libraries(raytracer -Ofast sfml-graphics sfml-window sfml-system sfml-audio "dl" config++)
+target_link_libraries(raytracer -Ofast SFML::Graphics SFML::Window SFML::System SFML::Audio "dl" config++)
