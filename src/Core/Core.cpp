@@ -331,13 +331,17 @@ namespace RayTracer {
         const int max_depth = 50;
         const int samples_per_pixel = 100;
         this->_camera->getResolution(width, height);
+
         auto processor_count = std::thread::hardware_concurrency();
         if (processor_count == 0) processor_count = 2;
 
+#ifndef __APPLE__
+        // On Linux/Windows, run the display loop in a separate thread
         if (this->_haveGraphicalLib) {
             this->_threads.push_back(std::thread(&Core::displayLoop, this));
             processor_count -= 1;
         }
+#endif
 
         int work = height / (int) processor_count;
         int rest = height % (int) processor_count;
@@ -351,6 +355,15 @@ namespace RayTracer {
             this->_threads.push_back(std::thread(&Core::render, this, index, start, end, width, height, samples_per_pixel, max_depth));
             start = end; end += work;
         }
+
+#ifdef __APPLE__
+        // On macOS, SFML windows must run on the main thread.
+        // Run the display loop here while render threads work in background.
+        if (this->_haveGraphicalLib) {
+            this->displayLoop();
+        }
+#endif
+
         for (auto &thread : this->_threads) thread.join();
 
         std::ofstream file("image.ppm");
